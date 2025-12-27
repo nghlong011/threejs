@@ -2,122 +2,143 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Three.js Heart Particles - Hand Gesture</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Heart Particles Mobile</title>
     
     <style>
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #050505;
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #000;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            touch-action: none; /* Chặn hành động zoom/scroll mặc định của trình duyệt */
         }
 
         #canvas-container {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
             z-index: 1;
-            /* Gradient nền nhẹ để làm nổi bật hạt */
             background: radial-gradient(circle at center, #1a0f0f 0%, #000000 100%);
         }
 
         #input_video { display: none; }
 
-        /* Giao diện điều khiển (UI) */
+        /* UI Container: Responsive */
         #ui-container {
             position: absolute;
-            top: 24px;
-            left: 24px;
             z-index: 10;
-            background: rgba(40, 40, 40, 0.6);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            padding: 24px;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: rgba(255, 255, 255, 0.9);
-            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-            width: 300px;
+            background: rgba(30, 30, 30, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            color: #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             transition: all 0.3s ease;
+            
+            /* Mobile First styling */
+            bottom: 30px; /* Đưa xuống dưới đáy để dễ bấm bằng ngón cái */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%;
+            max-width: 400px;
+            padding: 15px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Desktop: Đưa về góc trái trên */
+        @media (min-width: 768px) {
+            #ui-container {
+                top: 24px;
+                left: 24px;
+                bottom: auto;
+                transform: none;
+                width: 280px;
+                padding: 24px;
+            }
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         h1 {
-            font-size: 20px;
-            margin: 0 0 12px 0;
-            font-weight: 500;
-            letter-spacing: 0.5px;
-            color: #ff4d6d; /* Màu hồng chủ đạo */
+            font-size: 16px;
+            margin: 0;
+            color: #ff4d6d;
+            font-weight: 600;
         }
 
-        p {
-            font-size: 14px;
-            color: rgba(255, 255, 255, 0.7);
-            line-height: 1.5;
-            margin-bottom: 20px;
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0,0,0,0.3);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
         }
 
-        .control-group {
+        #status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background-color: #ff3333;
+            transition: background 0.3s;
+        }
+
+        .controls {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 16px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 13px;
+            color: rgba(255,255,255,0.8);
         }
 
-        label { font-size: 14px; font-weight: 500; }
-
-        /* Custom Color Picker */
+        /* Color Picker Customization */
         .color-wrapper {
-            position: relative;
-            width: 36px;
-            height: 36px;
+            width: 32px; height: 32px;
             border-radius: 50%;
             overflow: hidden;
-            border: 2px solid rgba(255,255,255,0.5);
-            cursor: pointer;
+            border: 2px solid rgba(255,255,255,0.8);
+            position: relative;
         }
         input[type="color"] {
             position: absolute;
             top: 50%; left: 50%;
             transform: translate(-50%, -50%) scale(1.5);
             width: 40px; height: 40px;
-            border: none; padding: 0;
-            background: none;
-            cursor: pointer;
+            border: none; padding: 0; background: none;
         }
 
-        /* Trạng thái và Loading */
-        #status-box {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 13px;
-            font-weight: 500;
+        /* Hướng dẫn ngắn gọn */
+        .guide {
+            font-size: 12px;
+            color: rgba(255,255,255,0.5);
+            text-align: center;
+            margin-top: 5px;
         }
-        #status-dot {
-            width: 10px; height: 10px;
-            border-radius: 50%;
-            background-color: #ff3333;
-            box-shadow: 0 0 8px #ff3333;
-            transition: all 0.3s;
-        }
-        #status-text { color: rgba(255,255,255,0.8); }
 
+        /* Loading Overlay */
         #loading-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.8); z-index: 99;
-            display: flex; justify-content: center; align-items: center; flex-direction: column;
-            color: white; font-family: sans-serif;
+            background: #000; z-index: 99;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            color: #ff4d6d;
             transition: opacity 0.5s;
         }
-        .loader {
-            border: 5px solid #f3f3f3; border-top: 5px solid #ff4d6d;
-            border-radius: 50%; width: 50px; height: 50px;
-            animation: spin 1s linear infinite; margin-bottom: 20px;
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid rgba(255, 77, 109, 0.3);
+            border-top: 4px solid #ff4d6d;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
@@ -129,280 +150,236 @@
 <body>
 
     <div id="loading-overlay">
-        <div class="loader"></div>
-        <div>Đang khởi tạo AI & Đồ họa...</div>
+        <div class="spinner"></div>
+        <div style="font-size: 14px; opacity: 0.8">Đang tải AI...</div>
     </div>
 
     <div id="ui-container">
-        <h1>Heart Gesture Particles</h1>
-        <p>Sử dụng <b>một bàn tay</b>:</p>
-        <p style="margin-top: -10px">✊ <b>Nắm tay:</b> Thu về hình trái tim<br>🖐️ <b>Mở tay:</b> Phân tán hạt</p>
+        <div class="header-row">
+            <h1>Heart 3D</h1>
+            <div class="status-pill">
+                <div id="status-dot"></div>
+                <span id="status-text">Tìm tay...</span>
+            </div>
+        </div>
         
-        <div class="control-group">
-            <label for="colorPicker">Màu chủ đạo</label>
+        <div class="controls">
+            <span>Đổi màu hạt</span>
             <div class="color-wrapper">
                 <input type="color" id="colorPicker" value="#ff3366">
             </div>
         </div>
 
-        <div id="status-box">
-            <div id="status-dot"></div>
-            <div id="status-text">Đang tìm tay...</div>
-        </div>
+        <div class="guide">✊ Nắm tay để thu nhỏ • 🖐️ Mở tay để nổ</div>
     </div>
 
-    <video id="input_video"></video>
+    <video id="input_video" playsinline webkit-playsinline></video>
     <div id="canvas-container"></div>
 
     <script>
-        // --- 1. SETUP THREE.JS ---
+        // --- CẤU HÌNH MOBILE ---
+        // Giảm số lượng hạt trên mobile để mượt hơn
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const particleCount = isMobile ? 2500 : 5000; 
+
+        // --- 1. THREE.JS SETUP ---
         const scene = new THREE.Scene();
-        // Sương mù để tạo chiều sâu, màu tối
-        scene.fog = new THREE.FogExp2(0x050505, 0.0015);
+        scene.fog = new THREE.FogExp2(0x000000, 0.002);
 
         const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        // Đặt camera lùi lại và hơi cao lên để nhìn xuống
-        camera.position.set(0, 20, 120); 
-        camera.lookAt(0, 0, 0);
+        
+        // Điều chỉnh vị trí Camera dựa trên khung hình (Dọc hay Ngang)
+        function updateCameraDistance() {
+            const aspect = window.innerWidth / window.innerHeight;
+            if (aspect < 1) { 
+                // Màn hình dọc (Mobile portrait): Lùi camera ra xa hơn
+                camera.position.set(0, 10, 180); 
+            } else {
+                // Màn hình ngang (Desktop): Gần hơn
+                camera.position.set(0, 10, 120);
+            }
+            camera.lookAt(0, 0, 0);
+        }
+        updateCameraDistance();
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Tối ưu hiệu năng trên màn hình retina
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-        // --- 2. TẠO HỆ THỐNG HẠT HÌNH TRÁI TIM ---
-        const particleCount = 5000; // Số lượng hạt
+        // --- 2. PARTICLE SYSTEM (HEART) ---
         const geometry = new THREE.BufferGeometry();
         const positions = new Float32Array(particleCount * 3);
-        const heartBasePositions = new Float32Array(particleCount * 3); // Lưu vị trí gốc của trái tim
-        const randomness = new Float32Array(particleCount * 3); // Vector ngẫu nhiên cho chuyển động
-
-        const heartScale = 4; // Kích thước cơ bản của trái tim
+        const heartBasePositions = new Float32Array(particleCount * 3);
+        const randomness = new Float32Array(particleCount * 3);
+        const heartScale = isMobile ? 3.5 : 4; // Nhỏ hơn chút trên mobile
 
         for (let i = 0; i < particleCount; i++) {
-            // --- Công thức toán học tạo hình trái tim 3D ---
-            // Sử dụng phân bố điểm ngẫu nhiên trong không gian rồi áp dụng công thức
             let t = Math.random() * Math.PI * 2;
-            let phi = Math.random() * Math.PI; // Góc để tạo độ dày 3D
+            let phi = Math.random() * Math.PI;
             
-            // Công thức tham số cơ bản của hình trái tim 2D
             let xBase = 16 * Math.pow(Math.sin(t), 3);
             let yBase = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
             
-            // Biến thể 3D: Thêm độ sâu (Z) và làm phồng nó lên
-            // Sử dụng một hàm phân phối để hạt tập trung nhiều ở bề mặt nhưng vẫn có bên trong
-            const r = Math.pow(Math.random(), 0.3) * heartScale; // Bán kính thay đổi
+            const r = Math.pow(Math.random(), 0.3) * heartScale; 
 
-            // Kết hợp lại để tạo tọa độ 3D
             const x = r * xBase;
-            // Kéo dãn trục Y một chút để trái tim trông thanh thoát hơn
-            const y = r * yBase * 1.2; 
-            // Tạo độ dày Z dựa trên hình dạng X và góc phi
+            const y = r * yBase * 1.2;
             const z = r * (xBase * 0.5) * Math.cos(phi) + (Math.random()-0.5)*10;
 
             positions[i * 3] = x;
             positions[i * 3 + 1] = y;
             positions[i * 3 + 2] = z;
 
-            // Lưu vị trí mục tiêu (trạng thái thu gọn)
             heartBasePositions[i * 3] = x;
             heartBasePositions[i * 3 + 1] = y;
             heartBasePositions[i * 3 + 2] = z;
 
-            // Tạo vector ngẫu nhiên cho trạng thái nổ
-            randomness[i * 3] = (Math.random() - 0.5) * 200; // Phạm vi nổ X
-            randomness[i * 3 + 1] = (Math.random() - 0.5) * 200; // Phạm vi nổ Y
-            randomness[i * 3 + 2] = (Math.random() - 0.5) * 200; // Phạm vi nổ Z
+            randomness[i * 3] = (Math.random() - 0.5) * 250;
+            randomness[i * 3 + 1] = (Math.random() - 0.5) * 250;
+            randomness[i * 3 + 2] = (Math.random() - 0.5) * 250;
         }
 
         geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
-        // Tạo Texture tròn mềm bằng Canvas (không cần file ảnh ngoài)
         const createTexture = () => {
             const canvas = document.createElement('canvas');
-            canvas.width = 64; canvas.height = 64;
+            canvas.width = 32; canvas.height = 32;
             const ctx = canvas.getContext('2d');
-            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-            grad.addColorStop(0, 'rgba(255,255,255,1)'); // Tâm sáng trắng
-            grad.addColorStop(0.4, 'rgba(255,255,255,0.8)'); 
-            grad.addColorStop(1, 'rgba(255,255,255,0)'); // Viền trong suốt
+            const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            grad.addColorStop(0, 'white');
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
             ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 64, 64);
-            const tex = new THREE.Texture(canvas);
-            tex.needsUpdate = true;
-            return tex;
+            ctx.fillRect(0, 0, 32, 32);
+            return new THREE.Texture(canvas);
         };
+        
+        const tex = createTexture();
+        tex.needsUpdate = true;
 
         const material = new THREE.PointsMaterial({
-            size: 1.5, // Kích thước hạt
-            map: createTexture(),
+            size: isMobile ? 2.5 : 1.5, // Hạt to hơn trên mobile cho dễ thấy
+            map: tex,
             transparent: true,
             opacity: 0.8,
-            color: 0xff3366, // Màu mặc định (hồng đậm)
-            blending: THREE.AdditiveBlending, // Hòa trộn cộng màu để tạo hiệu ứng phát sáng
-            depthWrite: false, // Không ghi đè độ sâu để hạt trông mờ ảo
-            sizeAttenuation: true // Hạt ở xa thì nhỏ lại
+            color: 0xff3366,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
         });
 
         const particleSystem = new THREE.Points(geometry, material);
-        // Di chuyển toàn bộ hệ thống lên một chút cho cân đối màn hình
-        particleSystem.position.y = 10; 
+        particleSystem.position.y = 5;
         scene.add(particleSystem);
 
-        // --- Xử lý UI ---
-        const colorPicker = document.getElementById('colorPicker');
-        colorPicker.addEventListener('input', (e) => {
-            // Sử dụng Tweening màu nhẹ nhàng nếu muốn, ở đây đổi trực tiếp cho nhanh
+        document.getElementById('colorPicker').addEventListener('input', (e) => {
             material.color.set(e.target.value);
         });
 
-        // --- 3. XỬ LÝ MEDIAPIPE HANDS (Phát hiện Nắm/Mở) ---
+        // --- 3. MEDIAPIPE (HANDS) ---
+        let targetExpansion = 1; 
+        let currentExpansion = 1;
         
-        // Biến trạng thái: 0 = Nắm chặt (Trái tim), 1 = Mở hoàn toàn (Nổ)
-        let targetExpansionState = 1; 
-        let currentExpansionState = 1; // Dùng để nội suy (Lerp) cho mượt
-
-        const videoElement = document.getElementById('input_video');
         const statusDot = document.getElementById('status-dot');
         const statusText = document.getElementById('status-text');
-        const loadingOverlay = document.getElementById('loading-overlay');
-        let isFirstDetection = true;
+        const videoElement = document.getElementById('input_video');
 
-        function onResults(results) {
-            if (isFirstDetection && results.multiHandLandmarks.length > 0) {
-                loadingOverlay.style.opacity = '0';
-                setTimeout(() => loadingOverlay.style.display = 'none', 500);
-                isFirstDetection = false;
-            }
-
-            if (results.multiHandLandmarks.length > 0) {
-                statusDot.style.backgroundColor = "#33ff66";
-                statusDot.style.boxShadow = "0 0 8px #33ff66";
-                statusText.innerText = "Đã kết nối tay";
-
-                const landmarks = results.multiHandLandmarks[0]; // Lấy tay đầu tiên
-
-                // --- Thuật toán phát hiện Nắm/Mở ---
-                // Tính khoảng cách từ đầu các ngón tay (tips) đến cổ tay (wrist)
-                // Landmark 0: Wrist (Cổ tay)
-                // Landmarks 8, 12, 16, 20: Đầu ngón trỏ, giữa, áp út, út
-                const wrist = landmarks[0];
-                const fingerTips = [landmarks[8], landmarks[12], landmarks[16], landmarks[20]];
-                
-                let avgDistanceToWrist = 0;
-                for (const tip of fingerTips) {
-                    // Tính khoảng cách Euclid 3D (Mediapipe cung cấp x,y,z chuẩn hóa)
-                    const dist = Math.sqrt(
-                        Math.pow(tip.x - wrist.x, 2) + 
-                        Math.pow(tip.y - wrist.y, 2) + 
-                        Math.pow(tip.z - wrist.z, 2)
-                    );
-                    avgDistanceToWrist += dist;
-                }
-                avgDistanceToWrist /= fingerTips.length;
-
-                // --- Ngưỡng quyết định ---
-                // Giá trị này cần thực nghiệm. Khoảng 0.2 - 0.3 thường là ranh giới nắm/mở
-                // Nếu khoảng cách trung bình nhỏ < 0.25 -> Đang nắm -> Mục tiêu là 0 (Thu gọn)
-                // Ngược lại -> Đang mở -> Mục tiêu là 1 (Mở rộng)
-                
-                // Sử dụng một vùng đệm nhỏ để tránh bị nhấp nháy ở ngưỡng
-                if (avgDistanceToWrist < 0.22) {
-                    targetExpansionState = 0; // Nắm
-                } else if (avgDistanceToWrist > 0.28) {
-                    targetExpansionState = 1; // Mở
-                }
-                // Ở giữa 0.22 và 0.28 thì giữ nguyên trạng thái cũ
-
-            } else {
-                statusDot.style.backgroundColor = "#ff3333";
-                statusDot.style.boxShadow = "0 0 8px #ff3333";
-                statusText.innerText = "Chưa thấy tay...";
-                // Nếu mất tay, từ từ trở về trạng thái mở nhẹ
-                targetExpansionState = 0.8; 
-            }
-        }
-
-        // Khởi tạo MediaPipe Hands
         const hands = new Hands({locateFile: (file) => {
             return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
         }});
-        hands.setOptions({
-            maxNumHands: 1, // Chỉ cần 1 tay
-            modelComplexity: 1,
-            minDetectionConfidence: 0.6,
-            minTrackingConfidence: 0.6
-        });
-        hands.onResults(onResults);
 
-        // Khởi tạo Camera Input
+        // Cấu hình tối ưu cho Mobile
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 0, // 0 = Lite (Nhanh nhất cho mobile), 1 = Full
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults((results) => {
+            // Tắt loading khi có frame đầu tiên xử lý xong
+            document.getElementById('loading-overlay').style.display = 'none';
+
+            if (results.multiHandLandmarks.length > 0) {
+                statusDot.style.backgroundColor = "#4dff4d";
+                statusText.innerText = "Đã thấy tay";
+
+                const lm = results.multiHandLandmarks[0];
+                const wrist = lm[0];
+                const tips = [lm[8], lm[12], lm[16], lm[20]];
+                
+                // Logic tính khoảng cách trung bình
+                let avgDist = 0;
+                for(let tip of tips) {
+                    avgDist += Math.sqrt(Math.pow(tip.x - wrist.x, 2) + Math.pow(tip.y - wrist.y, 2));
+                }
+                avgDist /= 4;
+
+                // Threshold điều chỉnh
+                if (avgDist < 0.25) targetExpansion = 0; // Nắm
+                else if (avgDist > 0.3) targetExpansion = 1; // Mở
+
+            } else {
+                statusDot.style.backgroundColor = "#ff3333";
+                statusText.innerText = "Tìm tay...";
+                // Không thấy tay thì về trạng thái lơ lửng nhẹ
+                targetExpansion = 0.8; 
+            }
+        });
+
+        // Setup Camera: Quan trọng cho Mobile
         const cameraUtils = new Camera(videoElement, {
             onFrame: async () => {
                 await hands.send({image: videoElement});
             },
-            width: 640, height: 480
+            width: isMobile ? 480 : 640, // Giảm độ phân giải đầu vào trên mobile để AI chạy nhanh hơn
+            height: isMobile ? 640 : 480,
+            facingMode: 'user' // Bắt buộc dùng camera trước
         });
         cameraUtils.start();
 
-        // --- 4. VÒNG LẶP ANIMATION (Cập nhật thời gian thực) ---
+        // --- 4. ANIMATION LOOP ---
         let time = 0;
-
         function animate() {
             requestAnimationFrame(animate);
-            time += 0.015;
+            time += 0.02;
 
-            // --- Nội suy trạng thái (Lerp) ---
-            // Di chuyển giá trị hiện tại về giá trị mục tiêu một cách mượt mà.
-            // Hệ số 0.08 quyết định tốc độ phản hồi (càng nhỏ càng mượt nhưng chậm).
-            currentExpansionState += (targetExpansionState - currentExpansionState) * 0.08;
+            currentExpansion += (targetExpansion - currentExpansion) * 0.1;
 
-            // Xoay nhẹ cả khối hạt
-            particleSystem.rotation.y = Math.sin(time * 0.5) * 0.2; // Xoay qua lại nhẹ nhàng
-            
-            const positionsAttr = geometry.attributes.position;
-            const posArray = positionsAttr.array;
+            particleSystem.rotation.y = Math.sin(time * 0.3) * 0.15;
 
-            // Cập nhật vị trí từng hạt
+            const pos = geometry.attributes.position.array;
+
             for (let i = 0; i < particleCount; i++) {
                 const idx = i * 3;
-
-                // Vị trí cơ sở (hình trái tim)
                 const bx = heartBasePositions[idx];
                 const by = heartBasePositions[idx+1];
                 const bz = heartBasePositions[idx+2];
 
-                // Vector phân tán
                 const rx = randomness[idx];
                 const ry = randomness[idx+1];
                 const rz = randomness[idx+2];
 
-                // --- Logic hòa trộn vị trí ---
-                // Khi currentExpansionState = 0 (Nắm): Vị trí gần với base (trái tim)
-                // Khi currentExpansionState = 1 (Mở): Vị trí bị đẩy ra xa bởi vector randomness
+                // Hiệu ứng thở
+                const beat = (currentExpansion < 0.2) ? (1 + Math.sin(time * 5) * 0.03 * (1-currentExpansion)) : 1;
 
-                // Hiệu ứng "thở" nhẹ khi ở trạng thái trái tim
-                const breathing = (currentExpansionState < 0.2) ? (1 + Math.sin(time * 3 + i) * 0.02) : 1;
-
-                posArray[idx] = bx * breathing + rx * currentExpansionState;
-                posArray[idx+1] = by * breathing + ry * currentExpansionState;
-                // Thêm một chút nhiễu cuộn sóng khi mở rộng
-                posArray[idx+2] = bz * breathing + rz * currentExpansionState + Math.sin(time * 2 + bx*0.1)*currentExpansionState*10;
+                pos[idx] = bx * beat + rx * currentExpansion;
+                pos[idx+1] = by * beat + ry * currentExpansion;
+                pos[idx+2] = bz * beat + rz * currentExpansion;
             }
 
-            // Quan trọng: Báo cho Three.js biết dữ liệu vị trí đã thay đổi
-            positionsAttr.needsUpdate = true;
-            
+            geometry.attributes.position.needsUpdate = true;
             renderer.render(scene, camera);
         }
-
         animate();
 
-        // Xử lý khi thay đổi kích thước màn hình
+        // Resize handler: xử lý xoay màn hình
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+            updateCameraDistance(); // Cập nhật lại vị trí camera
         });
+
     </script>
 </body>
 </html>
